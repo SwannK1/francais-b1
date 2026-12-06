@@ -87,6 +87,33 @@ describe("/test-niveau — onboarding complet", () => {
     );
   });
 
+  it("propose un résultat orienté travail et une première séance après le test", async () => {
+    const user = userEvent.setup();
+    render(
+      <AuthProvider>
+        <TestNiveauClient />
+      </AuthProvider>
+    );
+
+    await user.click(screen.getByRole("button", { name: /travailler en français/i }));
+    expect(await screen.findByRole("heading", { name: /combien de temps as-tu par jour/i })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /20 minutes/i }));
+    expect(await screen.findByRole("heading", { name: /ton test de niveau/i })).toBeInTheDocument();
+    await answerUpTo(user, "B1");
+
+    expect(await screen.findByText("Ta première séance est prête.")).toBeInTheDocument();
+    expect(screen.getByText("Travail en France")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /commencer ma première séance/i })).toHaveAttribute(
+      "href",
+      expect.stringMatching(/^\/parcours\/seance\?module=/)
+    );
+
+    const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null") as UserProgress;
+    expect(saved.goalId).toBe("travail");
+    expect(saved.dailyMinutes).toBe(20);
+    expect(saved.placementCompletedAt).toBeTruthy();
+  });
+
   it("« examen ou démarche » propose ensuite les sous-objectifs existants, avec un avertissement honnête", async () => {
     const user = userEvent.setup();
     render(
