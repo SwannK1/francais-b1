@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import GuidedSessionCard from "@/components/pedagogy/GuidedSessionCard";
-import ProgressPreviewCard from "@/components/marketing/ProgressPreviewCard";
 import { buildDailySession } from "@/lib/daily/session-engine";
 import { getModuleCompletionRate } from "@/lib/pedagogy/logic/progress";
 import { useProgress } from "@/lib/pedagogy/useProgress";
@@ -11,15 +10,7 @@ import { canAccess } from "@/lib/commerce/access";
 import { fetchPublicModules, getCachedPublicModules } from "@/lib/pedagogy/publicModulesCache";
 import type { PublicModule } from "@/lib/pedagogy/types";
 
-/**
- * Remplace l'aperçu générique du hero par la vraie séance du jour de
- * l'apprenant, dès qu'elle est calculable — même moteur
- * (`buildDailySession`) et même carte (`GuidedSessionCard`) que la section
- * "Aujourd'hui" de `/parcours` : jamais une seconde logique de
- * recommandation. Repli sur `ProgressPreviewCard` (aperçu "exemple",
- * inchangé) pour un visiteur sans historique ou tant que les modules ne
- * sont pas encore chargés — jamais d'état vide dans le hero.
- */
+/** Afficher la séance personnelle uniquement lorsque sa progression est disponible. */
 export default function HeroSessionPreview({ className }: { className?: string }) {
   const { progress } = useProgress();
   const { user } = useAuth();
@@ -68,5 +59,5 @@ export default function HeroSessionPreview({ className }: { className?: string }
     }
   }
 
-  return <ProgressPreviewCard variant="compact" className={className} />;
+  return null;
 }

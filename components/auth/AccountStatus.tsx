@@ -31,12 +31,14 @@ export default function AccountStatus({
     return (
       <div className={cn("flex items-center gap-4", className)}>
         <Link
+          prefetch={false}
           href="/connexion"
           className="inline-flex items-center py-3 text-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
         >
           Se connecter
         </Link>
         <Link
+          prefetch={false}
           href="/inscription"
           className="inline-flex items-center py-3 text-sm font-medium text-foreground transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
         >

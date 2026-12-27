@@ -16,6 +16,7 @@ const navItems = [
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const header = useRef<HTMLElement>(null);
   const menuButton = useRef<HTMLButtonElement>(null);
 
   // Fermeture au clavier : le panneau mobile n'est pas une vraie modale
@@ -30,8 +31,19 @@ export default function Header() {
         menuButton.current?.focus();
       }
     }
+    const outside = (e: PointerEvent) => {
+      if (e.target instanceof Node && !header.current?.contains(e.target)) setOpen(false);
+    };
+    const desktop = window.matchMedia("(min-width: 64rem)");
+    const close = () => setOpen(false);
+    desktop.addEventListener("change", close);
+    window.addEventListener("pointerdown", outside);
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      desktop.removeEventListener("change", close);
+      window.removeEventListener("pointerdown", outside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [open]);
 
   return (
@@ -42,7 +54,12 @@ export default function Header() {
       >
         Aller au contenu principal
       </a>
-      <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      <header
+        ref={header}
+        onBlur={(event) => {
+          if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        }}
+        className="sticky top-0 z-50 border-b border-border bg-background">
         <Container className="flex h-16 items-center justify-between">
           <Link
             prefetch={false}
@@ -93,7 +110,7 @@ export default function Header() {
                 {navItems.map((item) => (
                   <Link
                     prefetch={false}
-                key={item.href}
+                    key={item.href}
                     href={item.href}
                     onClick={() => setOpen(false)}
                     className="rounded-lg px-3 py-3 text-base font-medium text-foreground hover:bg-muted"

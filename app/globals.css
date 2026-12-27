@@ -94,3 +94,34 @@ main label:has(input[type="checkbox"]){min-height:44px}
 }
 @media screen and (min-width:768px){header nav a.text-sm,header nav button.text-sm{min-height:44px;min-width:44px;display:inline-flex;align-items:center}}
 
+
+/* L'accueil donne accès au même exercice sur téléphone et sur ordinateur. */
+.pf-intro {
+  padding-block: clamp(2rem, 5vw, 4.5rem);
+  background: linear-gradient(120deg, var(--background) 32%, #edf1f7);
+  border-bottom: 1px solid var(--border);
+}
+.pf-colonnes { display:grid; grid-template-columns:minmax(0,1fr); align-items:center; gap:2rem }
+.pf-accueil, .pf-dialogue, .pf-dialogue .flex-1 { min-width:0 }
+.pf-repere { color:var(--primary); font-size:.78rem; font-weight:700; letter-spacing:.075em; text-transform:uppercase }
+.pf-accueil h1 { margin-top:1rem; text-wrap:balance; font-size:clamp(2rem, 5vw, 3.65rem); line-height:1.07; letter-spacing:-.04em; font-weight:750 }
+.pf-accroche { margin-top:1.25rem; max-width:32rem; font-size:1.1rem; line-height:1.55; color:var(--muted-foreground) }
+.pf-entrees,.pf-suite { display:flex; flex-wrap:wrap; gap:.75rem; margin-top:1.5rem }
+.pf-dialogue { background:var(--card); padding:clamp(1rem, 2.4vw, 2rem); border:1px solid var(--border); border-radius:1.35rem; box-shadow:0 12px 30px #152b4c0d; scroll-margin-top:5rem }
+.pf-dialogue h2 { font-size:1.65rem; font-weight:700; letter-spacing:-.03em; margin:.38rem 0; scroll-margin-top:5rem }
+.pf-dialogue audio { width:100%; min-width:0; max-width:100% }
+.pf-dialogue button { max-width:100%; height:auto; min-height:2.75rem; padding-block:.55rem; white-space:normal }
+.pf-consigne, .pf-suite p { color:var(--muted-foreground); margin-bottom:1rem; line-height:1.5 }
+.pf-suite { padding-top:1rem; border-top:1px solid var(--border) }
+.pf-suite p { width:100%; margin:0 }
+.pf-dialogue :focus-visible { outline:3px solid var(--primary); outline-offset:3px }
+main section[id], main h2[id] { scroll-margin-top:5rem }
+@media (min-width:64rem) {
+  .pf-colonnes { grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:clamp(2rem,5vw,5rem) }
+}
+@media (max-width:31rem) {
+  .pf-accroche { font-size:1rem; margin-top:.85rem }
+  .pf-entrees,.pf-suite { display:grid; grid-template-columns:minmax(0,1fr); gap:.55rem }
+  .pf-dialogue .flex:has(> div > audio) { display:block; padding:.6rem }
+  .pf-dialogue .flex:has(> div > audio) > svg { display:none }
+}

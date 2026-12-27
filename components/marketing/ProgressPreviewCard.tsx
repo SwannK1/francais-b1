@@ -48,7 +48,7 @@ export default function ProgressPreviewCard({
         >
           <div className="h-full rounded-full bg-success" style={{ width: "42%" }} />
         </div>
-        <p className="mt-1.5 text-xs text-muted-foreground">A1 terminé · A2 terminé ✓</p>
+        <p className="mt-1.5 text-xs text-muted-foreground">A1 terminé · A2 en cours</p>
       </div>
 
       <div className={cn("mt-6", !compact && "border-t border-border pt-5")}>
