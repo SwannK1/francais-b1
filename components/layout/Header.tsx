@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Container from "@/components/ui/Container";
 import PrimaryCta from "@/components/marketing/PrimaryCta";
 import { MenuIcon, XIcon } from "@/components/ui/icons";
@@ -16,6 +16,7 @@ const navItems = [
 
 export default function Header() {
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
 
   // Fermeture au clavier : le panneau mobile n'est pas une vraie modale
   // (le contenu de la page reste tabulable derrière), mais Échap pour
@@ -24,7 +25,10 @@ export default function Header() {
   useEffect(() => {
     if (!open) return;
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        menuButton.current?.focus();
+      }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -41,6 +45,7 @@ export default function Header() {
       <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         <Container className="flex h-16 items-center justify-between">
           <Link
+            prefetch={false}
             href="/"
             className="text-lg font-bold tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
           >
@@ -53,6 +58,7 @@ export default function Header() {
           >
             {navItems.map((item) => (
               <Link
+                prefetch={false}
                 key={item.href}
                 href={item.href}
                 className="text-sm font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background rounded-sm"
@@ -68,6 +74,7 @@ export default function Header() {
           </div>
 
           <button
+            ref={menuButton}
             type="button"
             onClick={() => setOpen((o) => !o)}
             aria-expanded={open}
@@ -80,12 +87,13 @@ export default function Header() {
         </Container>
 
         {open && (
-          <div id="mobile-menu" className="border-t border-border bg-background lg:hidden">
+          <div id="mobile-menu" className="max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-contain border-t border-border bg-background lg:hidden">
             <Container className="flex flex-col gap-1 py-4">
               <nav aria-label="Navigation mobile" className="flex flex-col gap-1">
                 {navItems.map((item) => (
                   <Link
-                    key={item.href}
+                    prefetch={false}
+                key={item.href}
                     href={item.href}
                     onClick={() => setOpen(false)}
                     className="rounded-lg px-3 py-3 text-base font-medium text-foreground hover:bg-muted"

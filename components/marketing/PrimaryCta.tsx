@@ -69,6 +69,7 @@ export default function PrimaryCta({
   if (!hasStarted) {
     return (
       <Link
+        prefetch={false}
         href="/test-niveau"
         onClick={() => {
           trackEvent("primary_cta_clicked", { source, authenticated });
