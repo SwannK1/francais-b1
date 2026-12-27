@@ -1,0 +1,7 @@
+.env*
+.qa
+playwright/.auth
+playwright-report
+test-results
+coverage
+*.tsbuildinfo

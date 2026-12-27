@@ -17,7 +17,7 @@ const types = [
   {
     icon: PenIcon,
     title: "Écrire",
-    description: "Des productions écrites accompagnées de corrections.",
+    description: "Rédige un texte, puis relis-le avec une grille d’auto-évaluation.",
   },
   {
     icon: TargetIcon,

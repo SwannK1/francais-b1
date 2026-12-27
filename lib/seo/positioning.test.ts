@@ -63,7 +63,13 @@ const checks: Array<{
   },
   {
     file: "app/offre/page.tsx",
-    mustNotMatch: [/formation complète de français B1, une seule offre/],
+    mustNotMatch: [/formation complète de français B1, une seule offre/, /productions écrites corrigées/i],
+    mustMatch: [/auto-évaluation/i],
+  },
+  {
+    file: "components/marketing/LearningTypes.tsx",
+    mustNotMatch: [/écrites accompagnées de corrections/i],
+    mustMatch: [/auto-évaluation/i],
   },
   {
     file: "app/opengraph-image.tsx",

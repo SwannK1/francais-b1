@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
+import { SITE_NAME } from "@/lib/seo/site";
 import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -13,12 +14,37 @@ import { isPremiumActive } from "@/lib/commerce/access";
 import { getCurrentUser } from "@/lib/auth/dal";
 import ViewTracker from "@/lib/analytics/ViewTracker";
 
-export const metadata: Metadata = {
-  title: "Offre",
-  description:
-    "Découvre l'offre ParcoursFR : le parcours complet de A1 à B1, les audios, la pratique orale, les productions écrites corrigées et un examen blanc DELF B1 complet.",
-  alternates: { canonical: "/offre" },
-};
+const title = "Offre de français A1 à B1";
+const description =
+  "Compare la découverte gratuite et l’accès complet à ParcoursFR. Entraîne-toi à l’oral et à l’écrit avec des grilles d’auto-évaluation et des examens blancs.";
+
+export async function generateMetadata(
+  _props: PageProps<"/offre">,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
+  const { openGraph, twitter } = await parent;
+  const socialTitle = `${title} — ${SITE_NAME}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: "/offre" },
+    openGraph: {
+      title: socialTitle,
+      description,
+      url: "/offre",
+      siteName: SITE_NAME,
+      locale: "fr_FR",
+      type: "website",
+      images: openGraph?.images ?? [],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: socialTitle,
+      description,
+      images: twitter?.images ?? [],
+    },
+  };
+}
 
 export default async function OffrePage() {
   const paymentReady = isPaymentConfigured();
