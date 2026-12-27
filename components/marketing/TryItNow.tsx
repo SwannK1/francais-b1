@@ -26,6 +26,7 @@ export default function TryItNow() {
       <p className="pf-consigne">Écoute ou lis le dialogue. Choisis le prix annoncé.</p>
       <AudioExercise
         key={attempt}
+        recordedVoiceAvailable={false}
         exercise={HOMEPAGE_PREVIEW_EXERCISE}
         onExerciseAnswered={(correct) => {
           setAnswered(correct);

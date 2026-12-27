@@ -39,7 +39,10 @@ export default function AudioExercise({
   exercise,
   onExerciseAnswered,
   onQuestionAnswered,
+  recordedVoiceAvailable = true,
 }: {
+  /** Désactiver la première tentative quand le dialogue ne possède que la piste de synthèse. */
+  recordedVoiceAvailable?: boolean;
   exercise: ComprehensionOraleExercise;
   onExerciseAnswered?: (correct: boolean) => void;
   /**
@@ -53,7 +56,7 @@ export default function AudioExercise({
   const humanSrc = toHumanAudioPath(exercise.audioSrc);
   const syntheticSrc = exercise.audioSrc;
 
-  const [stage, setStage] = useState(INITIAL_AUDIO_STAGE);
+  const [stage, setStage] = useState(recordedVoiceAvailable ? INITIAL_AUDIO_STAGE : "synthetic");
   // Ne s'active qu'une fois qu'une source a réellement commencé à jouer —
   // jamais d'annonce du type de voix avant d'être sûr laquelle est utilisée
   // (voir la consigne UX du chantier audio : pas de label trompeur).
@@ -118,7 +121,7 @@ export default function AudioExercise({
     playTrackedRef.current = false;
     setConfirmed(false);
     trackEvent("audio_retry", { exerciseId: exercise.id });
-    setStage(resetStage());
+    setStage(recordedVoiceAvailable ? resetStage() : "synthetic");
   }
 
   // Filet de sécurité : pour une source audio manquante, certains navigateurs
