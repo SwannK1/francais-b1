@@ -85,3 +85,12 @@ body {
     font-size: 16px;
   }
 }
+
+/* Confort de navigation à l’écran */
+@media screen {
+header a[href="/"],footer a,main a.font-semibold.text-primary,main a.inline-block.font-medium{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+footer a:focus-visible,header a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+main label:has(input[type="checkbox"]){min-height:44px}
+}
+@media screen and (min-width:768px){header nav a.text-sm,header nav button.text-sm{min-height:44px;min-width:44px;display:inline-flex;align-items:center}}
+
