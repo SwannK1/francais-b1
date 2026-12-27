@@ -16,6 +16,7 @@ import { PUBLIC_MODULES } from "@/lib/pedagogy/data/modules-public";
 import { countModuleExercises, findExerciseInModule } from "@/lib/pedagogy/logic/module-structure";
 import { getModuleCompletionRate, getModuleProgress, isModuleReviewed } from "@/lib/pedagogy/logic/progress";
 import { getNextModule } from "@/lib/pedagogy/logic/recommendation";
+import { resumePoint } from "@/lib/pedagogy/logic/resume-point";
 import { useProgress } from "@/lib/pedagogy/useProgress";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { canAccess } from "@/lib/commerce/access";
@@ -92,14 +93,12 @@ export default function ModuleExperience({ mod }: { mod: Module }) {
   const nextIsLocked = next
     ? !canAccess({ kind: "module", slug: next.module.slug }, user?.premiumUntil)
     : false;
-  const nextHref = !next ? "/progression" : nextIsLocked ? "/offre" : `/parcours/module/${next.module.slug}`;
-  const nextLabel = !next
+  const nextHref = !next || next.module.id === mod.id ? "/progression" : nextIsLocked ? "/offre" : `/parcours/module/${next.module.slug}`;
+  const nextLabel = !next || next.module.id === mod.id
     ? "Voir ma progression"
     : nextIsLocked
       ? "Débloquer la suite du parcours"
-      : next.module.id === mod.id
-        ? "Voir ma progression"
-        : `Module suivant : ${next.module.title} →`;
+      : `Module suivant : ${next.module.title} →`;
 
   // Mini-bilan de fin de module (voir plus bas) : suggestion de prochaine
   // étape, jamais un module verrouillé — même garde-fou que `/parcours`.
@@ -108,29 +107,40 @@ export default function ModuleExperience({ mod }: { mod: Module }) {
   });
 
   const steps = useMemo(() => buildSteps(mod), [mod]);
-  const [stepIndex, setStepIndex] = useState(() => getInitialStepIndex(steps, completedLessonIds));
+
+  const completedExercises = moduleProgress?.completedExerciseIds ?? EMPTY_LESSON_IDS;
+  const { attempted, next: pending } = resumePoint(mod.lessons, completedExercises);
+  const pendingStep = steps.findIndex((s) => s.kind === "lesson" && s.lesson.id === pending?.lessonId);
+  const initialStep = attempted > 0 && pendingStep >= 0
+    ? pendingStep
+    : getInitialStepIndex(steps, completedLessonIds);
+  // Follow restored progress until the learner has navigated or answered.
+  const [selectedStep, setStepIndex] = useState<number | null>(null);
+  const stepIndex = selectedStep ?? initialStep;
   const step = steps[stepIndex];
   const isFirstStep = stepIndex === 0;
   const isLastStep = stepIndex === steps.length - 1;
+  const currentExercises = step.kind === "lesson"
+    ? step.lesson.activities.flatMap((a) => a.exercises)
+    : [];
+  const pendingRef = useRef<HTMLDivElement>(null);
+  const [focusRequest, requestFocus] = useState(0);
+  const previousRequest = useRef(0);
 
-  // `useProgress` rend d'abord le snapshot serveur (vide, donc `completedLessonIds`
-  // vaut celui du seed initial) avant de se resynchroniser sur le vrai
-  // localStorage juste après hydratation, dans un rendu ultérieur — l'initialiseur
-  // paresseux de `stepIndex` ci-dessus peut donc démarrer sur une progression
-  // périmée. On recalcule le pas de départ à chaque fois que `completedLessonIds`
-  // change (donc aussi quand cette resynchronisation arrive), mais on s'arrête dès
-  // que l'apprenant navigue manuellement, pour ne jamais écraser son choix.
-  const hasUserNavigated = useRef(false);
-  useEffect(() => {
-    if (hasUserNavigated.current) return;
-    setStepIndex(getInitialStepIndex(steps, completedLessonIds));
-  }, [steps, completedLessonIds]);
+  function jumpToPending() {
+    if (pendingStep < 0) return;
+    setStepIndex(pendingStep);
+    requestFocus((count) => count + 1);
+  }
 
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
-    headingRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
-    headingRef.current?.focus({ preventScroll: true });
-  }, [stepIndex]);
+    const jump = previousRequest.current !== focusRequest;
+    previousRequest.current = focusRequest;
+    const target = jump ? pendingRef.current ?? headingRef.current : headingRef.current;
+    target?.scrollIntoView({ block: "start", behavior: "instant" });
+    target?.focus({ preventScroll: true });
+  }, [stepIndex, focusRequest]);
 
   // `module_started` : une fois par module réellement ouvert (pas à chaque
   // rerender). `trackedLessonIdsRef` est réinitialisé quand le module change,
@@ -168,6 +178,7 @@ export default function ModuleExperience({ mod }: { mod: Module }) {
   function handleExerciseCompleted(exerciseId: string, correct: boolean) {
     const exercise = findExerciseInModule(mod, exerciseId);
     if (!exercise) return;
+    setStepIndex(stepIndex);
     recordResult(mod, exercise, correct);
     trackEvent("exercise_completed", {
       moduleId: mod.id,
@@ -178,7 +189,6 @@ export default function ModuleExperience({ mod }: { mod: Module }) {
   }
 
   function goTo(index: number) {
-    hasUserNavigated.current = true;
     setStepIndex(Math.min(Math.max(index, 0), steps.length - 1));
   }
 
@@ -213,7 +223,7 @@ export default function ModuleExperience({ mod }: { mod: Module }) {
                   onClick={() => goTo(index)}
                   aria-current={isCurrent ? "step" : undefined}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-full border px-3 py-2.5 text-xs font-medium transition-colors",
+                    "flex min-h-11 items-center gap-1.5 rounded-full border px-3 py-2.5 text-xs font-medium transition-colors",
                     isCurrent
                       ? "border-primary bg-primary/5 text-primary"
                       : "border-border text-muted-foreground hover:bg-muted"
@@ -246,6 +256,18 @@ export default function ModuleExperience({ mod }: { mod: Module }) {
           {stepIndex + 1}. {stepTitle(step)}
         </h2>
 
+        {attempted > 0 && pending && pendingStep >= 0 ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted p-4">
+            <p className="text-sm text-foreground" role="status">
+              {attempted} {attempted === 1 ? "exercice fait" : "exercices faits"} sur {countModuleExercises(mod)}.
+              {" "}{stepTitle(steps[pendingStep])} · exercice {pending.number} sur {pending.total}.
+            </p>
+            <button type="button" className={cn(buttonClasses("secondary", "md"), "bg-background")}
+              onClick={jumpToPending}>
+              Aller à cet exercice
+            </button>
+          </div>
+        ) : null}
         <div className="mt-4 space-y-4">
           {step.kind === "situation" ? (
             <Card>
@@ -323,13 +345,27 @@ export default function ModuleExperience({ mod }: { mod: Module }) {
               {step.lesson.activities.map((activity) => (
                 <div key={activity.id} className="space-y-3">
                   <h3 className="text-sm font-semibold text-foreground">{activity.title}</h3>
-                  {activity.exercises.map((exercise) => (
-                    <ExerciseCard
-                      key={exercise.id}
-                      exercise={exercise}
-                      onCompleted={(correct) => handleExerciseCompleted(exercise.id, correct)}
-                    />
-                  ))}
+                  {activity.exercises.map((exercise) => {
+                    const number = currentExercises.indexOf(exercise) + 1;
+                    const attempted = completedExercises.includes(exercise.id);
+                    const label = `Exercice ${number} sur ${currentExercises.length}`;
+                    return (
+                      <div key={exercise.id}
+                        ref={exercise.id === pending?.exerciseId ? pendingRef : undefined}
+                        role="group" aria-label={label} tabIndex={-1}
+                        className="scroll-mt-24 rounded-xl focus:outline-2 focus:outline-offset-4 focus:outline-primary"
+                      >
+                        <p className="mb-2 text-sm font-medium text-foreground">
+                          {label}{attempted && (moduleProgress?.correctExerciseIds.includes(exercise.id)
+                            ? " · Réussi" : " · À revoir")}
+                        </p>
+                        <ExerciseCard
+                          exercise={exercise}
+                          onCompleted={(correct) => handleExerciseCompleted(exercise.id, correct)}
+                        />
+                      </div>
+                    );
+                  })}
                 </div>
               ))}
 
@@ -380,7 +416,7 @@ export default function ModuleExperience({ mod }: { mod: Module }) {
         </div>
       </section>
 
-      <div className="flex items-center justify-between gap-3 border-t border-border pt-5">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
         <button
           type="button"
           onClick={() => goTo(stepIndex - 1)}
@@ -394,7 +430,11 @@ export default function ModuleExperience({ mod }: { mod: Module }) {
           <button type="button" onClick={() => goTo(stepIndex + 1)} className={buttonClasses("primary", "md")}>
             Suivant →
           </button>
-        ) : moduleProgress?.completed ? null : (
+        ) : moduleProgress?.completed ? null : pending && pendingStep >= 0 ? (
+          <button type="button" onClick={jumpToPending} className={buttonClasses("primary", "md")}>
+            Continuer les exercices
+          </button>
+        ) : (
           // Module pas (encore) marqué terminé même au dernier pas (ex. dernier
           // exercice pas encore répondu) : le mini-bilan ne s'affiche pas dans
           // ce cas, ce lien reste donc le seul moyen de continuer.

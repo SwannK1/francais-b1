@@ -21,6 +21,19 @@ export async function generateMetadata({
   return {
     title: mod.title,
     description: mod.description,
+    openGraph: {
+      type: "article",
+      title: mod.title,
+      description: mod.description,
+      url: `/parcours/module/${mod.slug}`,
+      images: ["/opengraph-image"],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: mod.title,
+      description: mod.description,
+      images: ["/twitter-image"],
+    },
     alternates: { canonical: `/parcours/module/${mod.slug}` },
   };
 }
@@ -68,7 +81,7 @@ export default async function ModulePage({ params }: PageProps<"/parcours/module
   return (
     <>
       <JsonLd data={[breadcrumb, learningResource]} />
-      <ModuleExperience mod={mod} />
+      <ModuleExperience key={mod.id} mod={mod} />
     </>
   );
 }
